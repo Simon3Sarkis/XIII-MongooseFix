@@ -404,6 +404,8 @@ static Setting aSettings[]
     { "Gameplay", "MouseLookSensitivity", "Mouse Look Sensitivity", Kind::Number, nullptr, 0, 0.1f, 20.0f, 0.1f, 2, 3.0f, 3.0f },
     { "Gameplay", "MouseSmoothing", "Mouse Smoothing", Kind::Toggle, nullptr, 0, 0, 1, 1, 0, 0, 0 },
     { "Gameplay", "WeaponSpread", "Weapon Spread", Kind::Choice, CHOICE(aWeaponSpread), 0, 0, 0, 0, 50, 50 },
+    { "Gameplay", "AutoSave", "Auto Save", Kind::Toggle, nullptr, 0, 0, 1, 1, 0, 1, 1 },
+    { "Gameplay", "AutoSaveSlot", "Auto Save Slot", Kind::Number, nullptr, 0, 1.0f, 10.0f, 1.0f, 0, 10.0f, 10.0f },
     { "FieldOfView", "FieldOfView", "Field of View", Kind::Number, nullptr, 0, 45.0f, 145.0f, 1.0f, 2, 91.31f, 91.31f },
     { "Controller", "ControllerLookSensitivity", "Controller Look Sensitivity", Kind::Number, nullptr, 0, 0.1f, 20.0f, 0.1f, 2, 2.5f, 2.5f },
     { "Controller", "Vibration", "Vibration", Kind::Toggle, nullptr, 0, 0, 1, 1, 0, 1, 1 },

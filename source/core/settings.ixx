@@ -40,6 +40,8 @@ export enum Pref
     PREF_AIMASSIST,
     PREF_CROSSHAIR,
     PREF_HUDSCALE,
+    PREF_AUTOSAVE,
+    PREF_AUTOSAVESLOT,
     PREF_BRIGHTNESS,
     PREF_CONTRAST,
     PREF_SATURATION,
@@ -146,6 +148,10 @@ public:
         mPrefs[PREF_FMVSCALING] = std::clamp(iniReader.ReadInteger("Display", "CutsceneScaling", 1), 0, 2);
 
         mPrefs[PREF_WEAPONSPREAD] = std::clamp(iniReader.ReadInteger("Gameplay", "WeaponSpread", 50), 10, 100);
+
+        // Each checkpoint written to this save slot (1 - 10) as you reach it.
+        mPrefs[PREF_AUTOSAVE] = std::clamp(iniReader.ReadInteger("Gameplay", "AutoSave", 1), 0, 1);
+        mPrefs[PREF_AUTOSAVESLOT] = std::clamp(iniReader.ReadInteger("Gameplay", "AutoSaveSlot", 10), 1, 10);
 
         // HUD size as a percent of the default, which already grows with the screen height.
         mPrefs[PREF_HUDSCALE] = std::clamp(iniReader.ReadInteger("Display", "HUDScale", 100), 50, 200);
