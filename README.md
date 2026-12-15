@@ -6,7 +6,9 @@
 >
 > Added in this fork: replacement texture loading (HD texture pack), sharper character shadows,
 > player weapon spread option, Xbox/PlayStation button prompts, controller aim assist, cutscene
-> scaling for HD Bink videos, a dot-only crosshair option, and Windows display-scaling (DPI) awareness.
+> scaling for HD Bink videos, a dot-only crosshair option, Windows display-scaling (DPI) awareness,
+> HUD scale and colour settings, and a fix for the Direct3D 9 startup crash on Linux / Steam Deck
+> (issue #7: a vertex shader writing fog was translated into code the assembler refuses).
 >
 > ### Building
 > 1. Install Visual Studio 2022 or 2026 (or its Build Tools) with the "Desktop development with C++" workload.

@@ -79,6 +79,15 @@ static HRESULT WINAPI Emb_D3DXDisassembleShader(const DWORD *pShader, BOOL Enabl
 		reinterpret_cast<ID3DBlob **>(ppDisassembly));
 }
 
+static int g_Status = 0;
+
+// Bit flags for the log: 1 embedded d3dcompiler loaded, 2 embedded d3dx9 loaded, 4 assembler,
+// 8 disassembler, 16 surface loader, 32 the system's own DLLs were used for something.
+extern "C" int EmbeddedD3DXStatus()
+{
+	return g_Status;
+}
+
 bool InitEmbeddedD3DX()
 {
 	static bool Done = false;
@@ -92,21 +101,56 @@ bool InitEmbeddedD3DX()
 
 	if (g_d3dCompilerModule != nullptr)
 	{
+		g_Status |= 1;
 		p_D3DAssemble = reinterpret_cast<PFN_D3DAssemble>(MemoryGetProcAddress(g_d3dCompilerModule, "D3DAssemble"));
 		p_D3DDisassemble = reinterpret_cast<PFN_D3DDisassemble>(MemoryGetProcAddress(g_d3dCompilerModule, "D3DDisassemble"));
 	}
 
+	// Wine and Proton cannot always map Microsoft's DLLs from memory; their own d3dcompiler_47 has
+	// the same assembler and disassembler.
+	if (p_D3DAssemble == nullptr || p_D3DDisassemble == nullptr)
+	{
+		if (HMODULE hCompiler = LoadLibraryW(L"d3dcompiler_47.dll"))
+		{
+			if (p_D3DAssemble == nullptr)
+				p_D3DAssemble = reinterpret_cast<PFN_D3DAssemble>(GetProcAddress(hCompiler, "D3DAssemble"));
+			if (p_D3DDisassemble == nullptr)
+				p_D3DDisassemble = reinterpret_cast<PFN_D3DDisassemble>(GetProcAddress(hCompiler, "D3DDisassemble"));
+			g_Status |= 32;
+		}
+	}
+
 	if (p_D3DAssemble != nullptr)
+	{
 		D3DXAssembleShader = &Emb_D3DXAssembleShader;
+		g_Status |= 4;
+	}
 	if (p_D3DDisassemble != nullptr)
+	{
 		D3DXDisassembleShader = &Emb_D3DXDisassembleShader;
+		g_Status |= 8;
+	}
 
 	// Self-contained export, resolved straight out of the embedded d3dx9_43
 	if (g_d3dx9Module != nullptr)
 	{
+		g_Status |= 2;
 		D3DXLoadSurfaceFromSurface = reinterpret_cast<PFN_D3DXLoadSurfaceFromSurface>(
 			MemoryGetProcAddress(g_d3dx9Module, "D3DXLoadSurfaceFromSurface"));
 	}
+
+	if (D3DXLoadSurfaceFromSurface == nullptr)
+	{
+		if (HMODULE hD3DX = LoadLibraryW(L"d3dx9_43.dll"))
+		{
+			D3DXLoadSurfaceFromSurface = reinterpret_cast<PFN_D3DXLoadSurfaceFromSurface>(
+				GetProcAddress(hD3DX, "D3DXLoadSurfaceFromSurface"));
+			g_Status |= 32;
+		}
+	}
+
+	if (D3DXLoadSurfaceFromSurface != nullptr)
+		g_Status |= 16;
 
 	// All required shader functions are available.
 	Ok = (D3DXAssembleShader != nullptr &&

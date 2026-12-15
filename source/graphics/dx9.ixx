@@ -11,6 +11,7 @@ import logging;
 // d3d8to9 by Patrick Mours, BSD 3-Clause, built into the asi from source/d3d8to9. Its entry point
 // stands in for the d3d8.dll one D3DDrv.dll imports.
 extern "C" void* __stdcall Direct3DCreate8(UINT nSDKVersion);
+extern "C" int EmbeddedD3DXStatus();
 
 // Ahead of msaa: msaa hooks the same export and must sit outside this one to see what comes back.
 static constexpr auto nInitPriority = 50;
@@ -32,6 +33,12 @@ static void* __stdcall Create(UINT nSDKVersion)
         bActive = false;
         return shCreate.stdcall<void*>(nSDKVersion);
     }
+
+    const auto nStatus = EmbeddedD3DXStatus();
+    if ((nStatus & (4 | 8 | 16)) == (4 | 8 | 16))
+        LogInfo("Direct3D 9: shader tools ready{}", (nStatus & 32) ? " (system d3dcompiler/d3dx9 used)" : "");
+    else
+        LogWarn("Direct3D 9: shader tools incomplete (status {}), Direct3D 8 shaders may fail", nStatus);
 
     return pResult;
 }

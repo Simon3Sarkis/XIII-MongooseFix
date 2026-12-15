@@ -105,8 +105,22 @@ static LONG CALLBACK OnException(EXCEPTION_POINTERS* pInfo)
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
+// The engine's own error text and call history, the text the crash box would have shown.
+// Core.dll exports it as a char array.
+static void LogErrorHistory()
+{
+    const auto hCore = GetModuleHandleW(L"Core.dll");
+    const auto pHist = hCore ? reinterpret_cast<const char*>(GetProcAddress(hCore, "?GErrorHist@@3PADA")) : nullptr;
+    if (!pHist || !pHist[0])
+        return;
+
+    std::string sHist(pHist, strnlen(pHist, 4096));
+    LogWarn("CrashDump: engine error: {}", sHist);
+}
+
 static void __fastcall OnInitDialog(void*, void*)
 {
+    LogErrorHistory();
     WriteDump(nullptr);
     TerminateProcess(GetCurrentProcess(), 1);
 }
