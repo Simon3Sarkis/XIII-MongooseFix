@@ -42,14 +42,16 @@ import logging;
 static constexpr auto nOffsetDevice = 0x66C;
 
 // ps_2_0 reads one constant register per instruction, so everything an instruction needs shares a
-// register: c0 luma weights, c1 the smootherstep constants, c2 contrast, vibrance and 1.0.
+// register: c0 luma weights, c1 the smootherstep constants, c2 curve and vibrance amounts (zero
+// with CRT Gamma off) and 1.0, c3 brightness, saturation and 1/gamma, c4 contrast and its offset
+// about mid grey. c2 to c4 are set every frame from the settings.
 static const char* szShader = R"(
     ps_2_0
     dcl t0.xy
     dcl_2d s0
     def c0, 0.212656, 0.715158, 0.072186, 0.0
     def c1, 0.0, 6.0, -15.0, 10.0
-    def c2, 0.225, 0.15, 1.0, 0.0
+    def c5, 0.00001, 0.0, 0.0, 0.0
 
     texld r0, t0, s0
 
@@ -75,6 +77,19 @@ static const char* szShader = R"(
     mul r2.y, r2.y, c2.x
     add r0.xyz, r0, r2.y
 
+    mul r0.xyz, r0, c3.x
+    mad r0.xyz, r0, c4.x, c4.y
+
+    dp3 r2.x, r0, c0
+    sub r3.xyz, r0, r2.x
+    mad r0.xyz, r3, c3.y, r2.x
+
+    mov_sat r0.xyz, r0
+    max r0.xyz, r0, c5.x
+    pow r0.x, r0.x, c3.z
+    pow r0.y, r0.y, c3.z
+    pow r0.z, r0.z, c3.z
+
     mov r0.w, c2.z
     mov oC0, r0
 )";
@@ -85,7 +100,18 @@ struct ScreenVertex
 };
 
 static std::atomic<bool> bEnabled = false;
+static std::atomic<int> nBrightness = 100;
+static std::atomic<int> nContrast = 100;
+static std::atomic<int> nSaturation = 100;
+static std::atomic<int> nGamma = 100;
 static bool bFailed = false;
+
+// The pass runs for CRT Gamma or for any colour setting moved off 100.
+static bool PassWanted()
+{
+    return bEnabled.load() || nBrightness.load() != 100 || nContrast.load() != 100
+        || nSaturation.load() != 100 || nGamma.load() != 100;
+}
 
 // Borrowed: the wrapper owns the device, this only remembers which one it built against.
 static IDirect3DDevice9* pDevice = nullptr;
@@ -165,7 +191,7 @@ static bool Build(IDirect3DDevice9* pDev, const D3DSURFACE_DESC& back)
     nWidth = back.Width;
     nHeight = back.Height;
 
-    LogInfo("CRT Gamma: on at {}x{}", nWidth, nHeight);
+    LogInfo("Colour pass: on at {}x{}", nWidth, nHeight);
     return true;
 }
 
@@ -195,6 +221,16 @@ static void DrawQuad(IDirect3DDevice9* pDev)
 
     pDev->SetTexture(0, pCopy);
     pDev->SetPixelShader(pShader);
+
+    const auto bCRT = bEnabled.load();
+    const auto fContrast = nContrast.load() / 100.0f;
+    const float aConstants[12]
+    {
+        bCRT ? 0.225f : 0.0f, bCRT ? 0.15f : 0.0f, 1.0f, 0.0f,
+        nBrightness.load() / 100.0f, nSaturation.load() / 100.0f, 100.0f / nGamma.load(), 0.0f,
+        fContrast, 0.5f - 0.5f * fContrast, 0.0f, 0.0f,
+    };
+    pDev->SetPixelShaderConstantF(2, aConstants, 3);
     pDev->SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
 
     // The half texel the rasteriser puts between pixel centre and texel centre.
@@ -219,7 +255,7 @@ static void DrawQuad(IDirect3DDevice9* pDev)
 // lands on the frame that is about to be shown rather than the internal target.
 export void PresentCRTGamma(uint8_t* pRenderDevice)
 {
-    if (!bEnabled.load() || bFailed || !pRenderDevice)
+    if (!PassWanted() || bFailed || !pRenderDevice)
         return;
 
     auto pWrapper = *reinterpret_cast<IUnknown**>(pRenderDevice + nOffsetDevice);
@@ -288,7 +324,14 @@ class CRTGamma
 public:
     CRTGamma()
     {
-        MongooseFix::onInitEvent() += []() { BindBool(bEnabled, PREF_CRTGAMMA); };
+        MongooseFix::onInitEvent() += []()
+        {
+            BindBool(bEnabled, PREF_CRTGAMMA);
+            BindInt(nBrightness, PREF_BRIGHTNESS);
+            BindInt(nContrast, PREF_CONTRAST);
+            BindInt(nSaturation, PREF_SATURATION);
+            BindInt(nGamma, PREF_GAMMA);
+        };
         MongooseFix::onShutdownEvent() += []() { ReleaseCRTGamma(); };
     }
 } CRTGamma;

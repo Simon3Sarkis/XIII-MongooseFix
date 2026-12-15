@@ -39,6 +39,11 @@ export enum Pref
     PREF_BUTTONPROMPTS,
     PREF_AIMASSIST,
     PREF_CROSSHAIR,
+    PREF_HUDSCALE,
+    PREF_BRIGHTNESS,
+    PREF_CONTRAST,
+    PREF_SATURATION,
+    PREF_GAMMA,
 
     COUNT,
 };
@@ -141,6 +146,15 @@ public:
         mPrefs[PREF_FMVSCALING] = std::clamp(iniReader.ReadInteger("Display", "CutsceneScaling", 1), 0, 2);
 
         mPrefs[PREF_WEAPONSPREAD] = std::clamp(iniReader.ReadInteger("Gameplay", "WeaponSpread", 50), 10, 100);
+
+        // HUD size as a percent of the default, which already grows with the screen height.
+        mPrefs[PREF_HUDSCALE] = std::clamp(iniReader.ReadInteger("Display", "HUDScale", 100), 50, 200);
+
+        // Colour, in percent; 100 leaves the picture as it is. DirectX 9 only, like CRTGamma.
+        mPrefs[PREF_BRIGHTNESS] = std::clamp(iniReader.ReadInteger("Colour", "Brightness", 100), 50, 150);
+        mPrefs[PREF_CONTRAST] = std::clamp(iniReader.ReadInteger("Colour", "Contrast", 100), 50, 150);
+        mPrefs[PREF_SATURATION] = std::clamp(iniReader.ReadInteger("Colour", "Saturation", 100), 0, 200);
+        mPrefs[PREF_GAMMA] = std::clamp(iniReader.ReadInteger("Colour", "Gamma", 100), 50, 200);
 
         static std::once_flag flag;
         std::call_once(flag, [&]()

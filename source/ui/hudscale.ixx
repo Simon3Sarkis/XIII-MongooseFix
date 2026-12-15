@@ -5,6 +5,7 @@ module;
 export module hudscale;
 
 import common;
+import settings;
 import logging;
 import menuscale;
 import mongoosemenu;
@@ -65,6 +66,9 @@ static SafetyHookMid mhDrawPortal{};
 // Set for the length of the HUD pass; atomic because the ini watcher reads the scale.
 static std::atomic<bool> bHudPass = false;
 static std::atomic<float> fHudScale = 1.0f;
+
+// HUDScale, percent of the size the HUD gets from the screen height.
+static std::atomic<int> nHudScalePercent = 100;
 
 static std::atomic<bool> bGuiPass = false;
 static std::atomic<float> fGuiScale = 1.0f;
@@ -876,24 +880,27 @@ static void __fastcall HudPostRender(uint8_t* pHud, void*, uint8_t* pCanvas)
 
     const auto fClipY = pCanvas ? *reinterpret_cast<float*>(pCanvas + nOffsetClipY) : 0.0f;
 
-    // Nothing to gain below the height the art was drawn at.
-    if (fClipY <= fAuthoredHeight)
+    // The screen height decides the base size, below the authored height nothing is gained from
+    // it, and HUDScale multiplies the result. The canvas then reports a screen that much smaller
+    // (or larger), so the HUD's own edge anchoring keeps everything at the edges.
+    const auto fUser = nHudScalePercent.load() / 100.0f;
+    const auto fScale = (std::max)(fClipY / fAuthoredHeight, 1.0f) * fUser;
+
+    if (!pCanvas || fClipY <= 0.0f || std::fabs(fScale - 1.0f) < 0.001f)
     {
         shHudPostRender.thiscall<void>(pHud, pCanvas);
         ReClamp();
         return;
     }
 
-    const auto fScale = fClipY / fAuthoredHeight;
-
     const auto fClipX = *reinterpret_cast<float*>(pCanvas + nOffsetClipX);
     const auto nSizeX = *reinterpret_cast<int32_t*>(pCanvas + nOffsetSizeX);
     const auto nSizeY = *reinterpret_cast<int32_t*>(pCanvas + nOffsetSizeY);
 
     *reinterpret_cast<float*>(pCanvas + nOffsetClipX) = fClipX / fScale;
-    *reinterpret_cast<float*>(pCanvas + nOffsetClipY) = fAuthoredHeight;
+    *reinterpret_cast<float*>(pCanvas + nOffsetClipY) = fClipY / fScale;
     *reinterpret_cast<int32_t*>(pCanvas + nOffsetSizeX) = static_cast<int32_t>(nSizeX / fScale);
-    *reinterpret_cast<int32_t*>(pCanvas + nOffsetSizeY) = static_cast<int32_t>(fAuthoredHeight);
+    *reinterpret_cast<int32_t*>(pCanvas + nOffsetSizeY) = static_cast<int32_t>(nSizeY / fScale);
 
     // The HUD sets no origin, so it inherits the interface's and execDrawTile adds it before
     // anything here sees the quad: the loading screen picture is a page wide tile in this pass, and
@@ -1103,6 +1110,7 @@ class HudScale
 public:
     HudScale()
     {
+        MongooseFix::onInitEvent() += []() { BindInt(nHudScalePercent, PREF_HUDSCALE); };
         MongooseFix::onEngineInitEvent() += []() { InitEngine(); };
         MongooseFix::onGUIInitEvent() += []() { InitGUI(); };
     }
