@@ -370,6 +370,12 @@ static constexpr Choice aMaxFrameRate[]{ { 0, "Unlocked" }, { 1, "Monitor" }, { 
 static constexpr Choice aDirectX[]{ { 0, "DirectX 8" }, { 1, "DirectX 9" } };
 static constexpr Choice aAniso[]{ { 0, "Off" }, { 2, "2x" }, { 4, "4x" }, { 8, "8x" }, { 16, "16x" } };
 static constexpr Choice aMSAA[]{ { 0, "Off" }, { 2, "2x" }, { 4, "4x" }, { 8, "8x" } };
+static constexpr Choice aShadowRes[]{ { 1, "Stock" }, { 2, "2x" }, { 4, "4x" }, { 8, "8x" } };
+static constexpr Choice aCrosshair[]{ { 0, "Default" }, { 1, "Dot" } };
+static constexpr Choice aAimAssist[]{ { 0, "Off" }, { 1, "Light" }, { 2, "Full" } };
+static constexpr Choice aPrompts[]{ { 0, "Off" }, { 1, "Xbox" }, { 2, "PlayStation" } };
+static constexpr Choice aFmvScaling[]{ { 0, "Fit" }, { 1, "Fill" }, { 2, "Stretch" } };
+static constexpr Choice aWeaponSpread[]{ { 100, "Stock" }, { 75, "75%" }, { 50, "50%" }, { 25, "25%" } };
 static constexpr Choice aLayout[]{ { 0, "Classic Halo" }, { 1, "Goofy Halo" }, { 2, "Classic XIII" }, { 3, "Goofy XIII" } };
 
 #define CHOICE(a) a, static_cast<int>(std::size(a))
@@ -383,16 +389,22 @@ static Setting aSettings[]
     { "Display", "ScalingFilter", "Scaling Filter", Kind::Choice, CHOICE(aScalingFilter), 0, 0, 0, 0, 1, 1 },
     { "Display", "VSync", "V-Sync", Kind::Toggle, nullptr, 0, 0, 1, 1, 0, 1, 1 },
     { "Display", "MaxFrameRate", "Max Frame Rate", Kind::Choice, CHOICE(aMaxFrameRate), 0, 0, 0, 0, 1, 1 },
+    { "Display", "CutsceneScaling", "Cutscene Scaling", Kind::Choice, CHOICE(aFmvScaling), 0, 0, 0, 0, 1, 1 },
+    { "Display", "Crosshair", "Crosshair", Kind::Choice, CHOICE(aCrosshair), 0, 0, 0, 0, 0, 0 },
     { "Graphics", "DirectXVersion", "DirectX Version", Kind::Choice, CHOICE(aDirectX), 0, 0, 0, 0, 1, 1 },
     { "Graphics", "AnisotropicFiltering", "Anisotropic Filtering", Kind::Choice, CHOICE(aAniso), 0, 0, 0, 0, 16, 16 },
     { "Graphics", "MSAA", "MSAA", Kind::Choice, CHOICE(aMSAA), 0, 0, 0, 0, 0, 0 },
     { "Graphics", "CRTGamma", "CRT Gamma", Kind::Toggle, nullptr, 0, 0, 1, 1, 0, 0, 0 },
+    { "Graphics", "ShadowResolution", "Shadow Resolution", Kind::Choice, CHOICE(aShadowRes), 0, 0, 0, 0, 4, 4 },
     { "Gameplay", "MouseLookSensitivity", "Mouse Look Sensitivity", Kind::Number, nullptr, 0, 0.1f, 20.0f, 0.1f, 2, 3.0f, 3.0f },
     { "Gameplay", "MouseSmoothing", "Mouse Smoothing", Kind::Toggle, nullptr, 0, 0, 1, 1, 0, 0, 0 },
+    { "Gameplay", "WeaponSpread", "Weapon Spread", Kind::Choice, CHOICE(aWeaponSpread), 0, 0, 0, 0, 50, 50 },
     { "FieldOfView", "FieldOfView", "Field of View", Kind::Number, nullptr, 0, 45.0f, 145.0f, 1.0f, 2, 91.31f, 91.31f },
     { "Controller", "ControllerLookSensitivity", "Controller Look Sensitivity", Kind::Number, nullptr, 0, 0.1f, 20.0f, 0.1f, 2, 2.5f, 2.5f },
     { "Controller", "Vibration", "Vibration", Kind::Toggle, nullptr, 0, 0, 1, 1, 0, 1, 1 },
     { "Controller", "Layout", "Controller Layout", Kind::Choice, CHOICE(aLayout), 0, 0, 0, 0, 0, 0 },
+    { "Controller", "ButtonPrompts", "Button Prompts", Kind::Choice, CHOICE(aPrompts), 0, 0, 0, 0, 1, 1 },
+    { "Controller", "AimAssist", "Aim Assist", Kind::Choice, CHOICE(aAimAssist), 0, 0, 0, 0, 2, 2 },
     { "General", "SkipIntro", "Skip Intro", Kind::Toggle, nullptr, 0, 0, 1, 1, 0, 1, 1 },
     { "General", "AllowCheats", "Allow Cheats", Kind::Toggle, nullptr, 0, 0, 1, 1, 0, 0, 0 },
 };

@@ -31,6 +31,14 @@ export enum Pref
     PREF_FIELDOFVIEW,
     PREF_SKIPINTROMOVIES,
     PREF_ALLOWCHEATS,
+    PREF_TEXTUREDUMP,
+    PREF_TEXTUREREPLACE,
+    PREF_SHADOWRESOLUTION,
+    PREF_WEAPONSPREAD,
+    PREF_FMVSCALING,
+    PREF_BUTTONPROMPTS,
+    PREF_AIMASSIST,
+    PREF_CROSSHAIR,
 
     COUNT,
 };
@@ -107,12 +115,32 @@ public:
 
         mPrefs[PREF_VIBRATION] = std::clamp(iniReader.ReadInteger("Controller", "Vibration", 1), 0, 1);
         mPrefs[PREF_PADLAYOUT] = std::clamp(iniReader.ReadInteger("Controller", "Layout", 0), 0, 3);
+        // Button prompts while a pad is in use: (0) off, (1) Xbox, (2) PlayStation.
+        // Aim assist while a pad is in use: (0) off, (1) light, shots bend onto targets, (2) full, the view helps too.
+        mPrefs[PREF_AIMASSIST] = std::clamp(iniReader.ReadInteger("Controller", "AimAssist", 2), 0, 2);
+        mPrefs[PREF_BUTTONPROMPTS] = std::clamp(iniReader.ReadInteger("Controller", "ButtonPrompts", 1), 0, 2);
 
         mPrefs[PREF_FIELDOFVIEW] = std::clamp(iniReader.ReadFloat("FieldOfView", "FieldOfView", fStockFieldOfView), 45.0f, 145.0f);
 
         mPrefs[PREF_SKIPINTROMOVIES] = std::clamp(iniReader.ReadInteger("General", "SkipIntro", 1), 0, 1);
 
         mPrefs[PREF_ALLOWCHEATS] = std::clamp(iniReader.ReadInteger("General", "AllowCheats", 0), 0, 1);
+
+        // Texture pack: dump to system/textures/dump, replace from system/textures/replace.
+        mPrefs[PREF_TEXTUREDUMP] = std::clamp(iniReader.ReadInteger("Textures", "DumpTextures", 0), 0, 1);
+        mPrefs[PREF_TEXTUREREPLACE] = std::clamp(iniReader.ReadInteger("Textures", "ReplaceTextures", 1), 0, 1);
+
+        // Character shadow render target size, as a multiple of stock: 1, 2, 4 or 8.
+        mPrefs[PREF_SHADOWRESOLUTION] = std::clamp(iniReader.ReadInteger("Graphics", "ShadowResolution", 4), 1, 8);
+
+        // Player bullet spread, percent of stock. Enemies keep stock.
+        // Cutscene movies on a screen of another shape: (0) fit, (1) fill, (2) stretch.
+        // Crosshair: (0) the game's weapon brackets around the dot, (1) the dot alone.
+        mPrefs[PREF_CROSSHAIR] = std::clamp(iniReader.ReadInteger("Display", "Crosshair", 0), 0, 1);
+
+        mPrefs[PREF_FMVSCALING] = std::clamp(iniReader.ReadInteger("Display", "CutsceneScaling", 1), 0, 2);
+
+        mPrefs[PREF_WEAPONSPREAD] = std::clamp(iniReader.ReadInteger("Gameplay", "WeaponSpread", 50), 10, 100);
 
         static std::once_flag flag;
         std::call_once(flag, [&]()

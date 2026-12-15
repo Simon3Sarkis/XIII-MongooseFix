@@ -1,4 +1,21 @@
 # XIII: Mongoose Fix
+
+> [!NOTE]
+> **This is a fork** used by the [XIII Classic Improvement Patch](https://www.nexusmods.com/xiiiclassic/mods/5).
+> It is not the official Mongoose Fix; the original is at [TGP482/XIII-MongooseFix](https://github.com/TGP482/XIII-MongooseFix).
+>
+> Added in this fork: replacement texture loading (HD texture pack), sharper character shadows,
+> player weapon spread option, Xbox/PlayStation button prompts, controller aim assist, cutscene
+> scaling for HD Bink videos, a dot-only crosshair option, and Windows display-scaling (DPI) awareness.
+>
+> ### Building
+> 1. Install Visual Studio 2022 or 2026 (or its Build Tools) with the "Desktop development with C++" workload.
+> 2. `git clone --recursive https://github.com/Simon3Sarkis/XIII-MongooseFix`
+> 3. Run `premake5.bat` (Visual Studio 2026) or `premake5 vs2022` to generate `build\XIIIMongooseFix.sln`.
+> 4. Build **Release | Win32**: `msbuild build\XIIIMongooseFix.sln -p:Configuration=Release -p:Platform=Win32`
+> 5. The plugin is written to `data\system\plugins\XIIIMongooseFix.asi`.
+>
+> `dinput8.dll` in the patch is the unmodified [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) from the official Mongoose Fix release.
 <img width="1280" alt="XIII Mongoose Fix" src="https://github.com/user-attachments/assets/7ac9050d-7654-48ea-9f21-1a66f37d4412" />
 
 ## Installation

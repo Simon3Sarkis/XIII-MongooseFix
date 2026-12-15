@@ -43,6 +43,12 @@ static std::atomic<uint64_t> nRumbleUntil = 0;
 // Rumble, the menu cursor and stick navigation all follow whichever device produced input last.
 static std::atomic<bool> bPadInput = false;
 
+// Button prompts follow the same switch.
+export bool PadInputActive()
+{
+    return bPadInput;
+}
+
 // Pad is not always on user 0. First slot that answers wins.
 static DWORD XInputUser()
 {
@@ -618,6 +624,42 @@ static float PadLookFactor()
     return fPadSensitivity * fStockFieldOfView * fFovFactor / fEngineScale;
 }
 
+// Aim assist is the console build's own, still compiled into XIII.u and switched off on PC:
+//   PlayerController.iAutoAimMode       AdjustAim bends shots onto a pawn near the crosshair.
+//   XIIIPlayerController.bRotationAssist UpdateRotation helps the view follow that target.
+// On while the pad is the input in use, off again for the mouse. Plain console SETs, so every
+// instance and the class default follow; reapplied for each new controller and every few seconds,
+// since a level load builds the controller from the config, where both are off.
+static void ApplyAimAssist(int nLevel)
+{
+    if (!pStaticExec || !ppGLog)
+        return;
+
+    const auto Exec = [](const std::string& command) { pStaticExec(command.c_str(), *ppGLog); };
+    Exec(std::format("SET XIIIPlayerController iAutoAimMode {}", nLevel >= 1 ? 1 : 0));
+    Exec(std::format("SET XIIIPlayerController bRotationAssist {}", nLevel >= 2 ? "True" : "False"));
+}
+
+static void UpdateAimAssist(void* pController, float fDeltaTime)
+{
+    static void* pApplied = nullptr;
+    static int nApplied = -1;
+    static float fSinceApply = 0.0f;
+
+    const auto nLevel = bPadInput ? std::clamp(MongooseFixSettings.GetInt(PREF_AIMASSIST), 0, 2) : 0;
+    fSinceApply += fDeltaTime;
+
+    if (pController != pApplied || nLevel != nApplied || (nLevel > 0 && fSinceApply > 5.0f))
+    {
+        if (nLevel != nApplied)
+            LogInfo("Controller: aim assist {}", nLevel == 2 ? "full" : nLevel == 1 ? "light" : "off");
+        ApplyAimAssist(nLevel);
+        pApplied = pController;
+        nApplied = nLevel;
+        fSinceApply = 0.0f;
+    }
+}
+
 // Sensitivity applied around the original, not after: aTurn and aLookUp hold pure pad values only
 // until this call folds the mouse in.
 static void __fastcall DealWithPlayerInputEvent(void* pThis, void*, float fDeltaTime)
@@ -637,6 +679,8 @@ static void __fastcall DealWithPlayerInputEvent(void* pThis, void*, float fDelta
 
     fFrameDelta = fDeltaTime;
     fFrameFactor = std::clamp(fDeltaTime * 60.0f, 0.05f, 4.0f);
+
+    UpdateAimAssist(pController, fDeltaTime);
 
     if (bPadActive)
     {

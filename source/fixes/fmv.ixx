@@ -6,6 +6,7 @@ export module fmv;
 
 import common;
 import display;
+import settings;
 
 // UD3DRenderDevice::Video_CopyTexToScreen puts the Bink frame on a screen filling quad in clip
 // space, corners hard coded at the unit square, so a 4:3 movie stretches to the window. The
@@ -28,9 +29,21 @@ static void Apply()
     if (!pCorners || nWidth <= 0 || nHeight <= 0)
         return;
 
+    // (0) fit with bars, (1) fill: zoom until no bars, the quad overhangs and the excess is clipped,
+    // (2) stretch to the window.
+    const auto nMode = MongooseFixSettings.GetInt(PREF_FMVSCALING);
     const auto fScreen = static_cast<float>(nWidth) / nHeight;
-    const auto fX = fScreen > fMovieAspect ? fMovieAspect / fScreen : 1.0f;
-    const auto fY = fScreen < fMovieAspect ? fScreen / fMovieAspect : 1.0f;
+    auto fX = 1.0f, fY = 1.0f;
+    if (nMode == 0)
+    {
+        fX = fScreen > fMovieAspect ? fMovieAspect / fScreen : 1.0f;
+        fY = fScreen < fMovieAspect ? fScreen / fMovieAspect : 1.0f;
+    }
+    else if (nMode == 1)
+    {
+        fX = fScreen < fMovieAspect ? fMovieAspect / fScreen : 1.0f;
+        fY = fScreen > fMovieAspect ? fScreen / fMovieAspect : 1.0f;
+    }
 
     injector::WriteMemory<float>(pCorners + nOffsetY1, fY, true);
     injector::WriteMemory<float>(pCorners + nOffsetX1, fX, true);
@@ -66,6 +79,7 @@ static void Init()
     pCorners = patternQuad.get_first<uint8_t>(4);
 
     onDeviceResetEvent() += []() { Apply(); };
+    ApplyAndWatch([]() { Apply(); });
 }
 
 class Fmv
